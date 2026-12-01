@@ -8,6 +8,7 @@
      #/adicion/<id>         1ª o 2ª adición (o corregir la última)
      #/cesion/<id>          ceder el contrato a otra persona
      #/suspension/<id>      registrar o cambiar la suspensión
+     #/terminacion/<id>     terminación anticipada (01/12)
 
    10.2 · ARCHIVO COMPARTIDO: el mismo en CONTRATACION-FLANDES y en
    ADMIN-FLANDES (ADMIN llega a las mismas funciones del CORE por sus
@@ -693,7 +694,7 @@
 
   /* ══════════════ lo común a adición, cesión y suspensión ══════════════ */
 
-  function conContrato(sub, icono, t, p, pintar) {
+  function conContrato(sub, icono, t, p, pintar, ruta) {
     var id = decodeURIComponent(String(sub || ''));
     var caja = K.nodo('<div class="kit-ancho vista gs"></div>');
     C.app.appendChild(caja);
@@ -701,7 +702,7 @@
     var cuerpo = K.nodo('<div class="gs-cuerpo"></div>');
     caja.appendChild(cuerpo);
     K.piezas.creditos.montar(caja);
-    var espera = K.pedir('contratoPara', { idContrato: id });
+    var espera = K.pedir(ruta || 'contratoPara', { idContrato: id });
     K.piezas.esqueletos.mientras(cuerpo, espera, { forma: 'texto', cuantos: 6 })
       .then(function (c) {
         ULTIMA = { vista: t, contrato: c };
@@ -850,7 +851,10 @@
       var otra = cual === 1 ? (c.adicion2 || 0) : (c.adicion1 || 0);
       if (v) {
         var pasa = (v + otra) * 2 > c.valorInicial;
-        tope.textContent = pasa ? 'Se pasa del 50 % del valor inicial: el tope es ' + K.pesos(Math.floor(c.valorInicial / 2) - otra) + '.'
+        D._supera = pasa;
+        /* 01/12 (Oss, caso WILSON 313) · pasar del 50 % ya no frena: sale el aviso y se confirma al guardar */
+        tope.textContent = pasa ? 'Aviso: pasa del 50 % del valor inicial (el tope es ' + K.pesos(Math.max(0, Math.floor(c.valorInicial / 2) - otra)) +
+                                  '). Si el otrosí firmado dice este valor, se guarda con tu confirmación. Valor final: ' + K.pesos(c.valorInicial + v + otra) + '.'
                                 : 'Valor final del contrato: ' + K.pesos(c.valorInicial + v + otra) + '.';
         tope.classList.toggle('gs-calc--mal', pasa);
         /* los informes de la adición se proponen con el valor de cada pago,
@@ -890,11 +894,15 @@
         idContrato: c.idContrato, inicio: D.inicio, fin: D.fin, valor: String(K.aNumero(D.valor)), cdp: D.cdp,
         informesPrimario: K.aNumero(D.informesPrimario), informesAdicion: K.aNumero(D.informesAdicion), corregir: corrigiendo
       };
+      var otraS = cual === 1 ? (c.adicion2 || 0) : (c.adicion1 || 0);
+      var supera = (K.aNumero(D.valor) + otraS) * 2 > c.valorInicial;
+      if (supera) datos.superaTope = true;   /* 01/12 · la confirmación del resumen es la del aviso */
       guardar({
         titulo: (corrigiendo ? 'Corregir la ' : 'Registrar la ') + ord + ' adición',
         lista: [['Contratista', nombre(c.nombre)], ['Contrato', c.contrato], ['Periodo', D.inicio + ' a ' + D.fin],
                 ['Valor', K.pesos(D.valor)], ['CDP', D.cdp], ['Informes', D.informesPrimario + ' + ' + D.informesAdicion]],
-        nota: 'Se actualizan sus cuentas: el total de informes en todas y el valor de la adición sumado al saldo de su última cuenta. Al contratista le llega el aviso (actualizar el RP de la adición).',
+        nota: (supera ? '⚠ Esta adición PASA DEL 50 % del valor inicial (' + K.pesos(c.valorInicial) + '). Guárdala solo si el otrosí firmado dice este valor: queda anotado en la bitácora.\n' : '') +
+              'Se actualizan sus cuentas: el total de informes en todas y el valor de la adición sumado al saldo de su última cuenta. Al contratista le llega el aviso (actualizar el RP de la adición).',
         si: 'Guardar', accion: 'adicion', datos: datos, cohete: 'Guardando la adición'
       }).then(function (r) {
         if (!r) return;
@@ -962,6 +970,113 @@
         });
       });
     });
+  }
+
+  /* ══════════════ TERMINACIÓN ANTICIPADA (01/12) ══════════════
+     Caso JULIÁN ARMANDO SALAZAR 1003633905-346. Con el acta: hasta qué día
+     presta servicios, el valor ejecutado (el causado del acta) y el PDF. La
+     app propone el ejecutado por los días y el total de informes = la última
+     cuenta presentada. El CORE (Terminacion1201.gs) vuelve a validar todo,
+     mueve la fecha final, deja el total en todas sus cuentas y le resta lo
+     liberado al saldo de la última, y avisa al contratista. */
+  function diasCom(a, b) {   /* días comerciales (meses de 30), los dos extremos incluidos */
+    if (!a || !b || b < a) return 0;
+    var d1 = Math.min(a.getDate(), 30), ult = new Date(b.getFullYear(), b.getMonth() + 1, 0).getDate();
+    var d2 = b.getDate() === ult ? 30 : Math.min(b.getDate(), 30);
+    return (b.getFullYear() - a.getFullYear()) * 360 + (b.getMonth() - a.getMonth()) * 30 + (d2 - d1) + 1;
+  }
+
+  function terminacion(sub) {
+    conContrato(sub, 'prohibido', 'TERMINACIÓN ANTICIPADA', 'El contrato termina antes por mutuo acuerdo. Con el acta: fecha, valor ejecutado y el PDF. Ajusta sus cuentas y le avisa al contratista.', function (cuerpo, c) {
+      var T = c.terminacion || {};
+      if (T.ya) {
+        cuerpo.appendChild(K.nodo('<p class="kit-tarjeta formulario__nota formulario__nota--fuerte ct-aviso">Este contrato ya tiene su terminación anticipada: presta servicios hasta el <b>' +
+          K.esc(T.ya.fecha) + '</b>, ejecutado ' + K.esc(K.pesos(T.ya.ejecutado)) + ', ' + T.ya.informes + ' informes. La registró ' + K.esc(nombre(T.ya.por)) + ' el ' + K.esc(T.ya.en) + '.</p>'));
+        return;
+      }
+      if (!c.fechaInicio || !c.fechaFinal) {
+        cuerpo.appendChild(K.nodo('<p class="kit-tarjeta formulario__nota formulario__nota--fuerte ct-aviso">Sin las fechas del acta de inicio no se puede registrar la terminación.</p>'));
+        return;
+      }
+      var vf = T.valorFinal || c.valorFinal || c.valorInicial;
+      var f = K.nodo('<form class="kit-tarjeta formulario" novalidate></form>');
+      f.appendChild(K.nodo('<h3 class="grupo__t">Datos del acta de terminación</h3>'));
+      var D = { fecha: '', fechaActa: '', ejecutado: '', informes: String(T.ultimoInforme || ''), detalle: '' };
+      var fila = K.nodo('<div class="campo-fila"></div>');
+      campoFecha(fila, D, 'fecha', 'Presta servicios hasta', 'La fecha de terminación del acta. Hoy termina el ' + c.fechaFinal + '.', { anioFijo: c.vigencia, alCambiar: proponer });
+      campoFecha(fila, D, 'fechaActa', 'Fecha del acta', '', { anioFijo: c.vigencia });
+      f.appendChild(fila);
+      var iEj = campoPesos(f, D, 'ejecutado', 'Valor ejecutado', 'El causado del acta (lo que se le paga). Valor del contrato: ' + K.pesos(vf) + '.', { alCambiar: calc });
+      iEj.addEventListener('input', function () { D._tocadoEj = true; });
+      var iInf = campoTexto(f, D, 'informes', 'Total de informes', 'Queda en el de la última cuenta presentada' + (T.ultimoInforme ? ' (la ' + T.ultimoInforme + ')' : '') + '. Hoy: ' + (T.total || '—') + '.', { numerico: 2, alCambiar: calc });
+      var eco = K.nodo('<p class="gs-calc gs-calc--total" aria-live="polite"></p>');
+      f.appendChild(eco);
+      var zonaActa = K.nodo('<div class="campo"><span>PDF del acta de terminación</span></div>');
+      f.appendChild(zonaActa);
+      var acta = K.piezas.adjuntos ? K.piezas.adjuntos.montar(zonaActa, { acepta: 'application/pdf', varios: false, maximo: 1, maximoMB: 10 }) : null;
+      campoTexto(f, D, 'detalle', 'Observación (opcional)', 'Ej: por motivos personales del contratista.', {});
+
+      function proponer() {
+        var ini = fechaDe(c.fechaInicio), fin = fechaDe(c.fechaFinal), nf = fechaDe(D.fecha);
+        if (ini && fin && nf && !D._tocadoEj) {
+          var tot = diasCom(ini, fin), ej = diasCom(ini, nf);
+          if (tot) { D.ejecutado = String(Math.round(vf * Math.min(ej, tot) / tot)); iEj.value = K.numero(D.ejecutado); iEj.dispatchEvent(new Event('input')); D._tocadoEj = false; }
+        }
+        calc();
+      }
+      function calc() {
+        if (!eco) return;
+        var ej = K.aNumero(D.ejecutado), lib = vf - ej, u = T.ultima, partes = [];
+        if (ej) {
+          if (ej > vf) partes.push('<span class="gs-calc--mal">El ejecutado supera el valor del contrato.</span>');
+          else if (ej < (T.cobrado || 0)) partes.push('<span class="gs-calc--mal">Ya cobró ' + K.esc(K.pesos(T.cobrado)) + ' en sus cuentas: el ejecutado no puede ser menor.</span>');
+          else {
+            partes.push('Saldo a liberar: <b>' + K.esc(K.pesos(lib)) + '</b>.');
+            if (u) partes.push('La cuenta ' + u.informe + ' (' + K.esc(u.estado) + ') pasa de nuevo saldo ' + K.esc(K.pesos(u.nuevoSaldo)) + ' a <b>' + K.esc(K.pesos(u.nuevoSaldo - lib)) + '</b>.' +
+              (u.nuevoSaldo - lib < 0 ? ' <span class="gs-calc--mal">Queda negativo: revisa el ejecutado.</span>' : ''));
+            else partes.push('Aún no tiene cuentas: la primera arranca con ' + K.esc(K.pesos(vf - lib)) + '.');
+          }
+        }
+        var n = K.aNumero(D.informes);
+        if (n) partes.push('El contrato queda en <b>' + n + '</b> informes' + (T.ultimoInforme && n < T.ultimoInforme ? ' <span class="gs-calc--mal">(ya tiene la cuenta ' + T.ultimoInforme + ')</span>' : '') + '.');
+        eco.innerHTML = partes.join('<br>');
+      }
+      if (K.piezas.fechas) K.piezas.fechas.montar(f);
+      botones(f, 'Registrar la terminación', null, function () { volverAFicha(c); });
+      cuerpo.appendChild(f);
+      setTimeout(calc, 0);
+
+      f.addEventListener('submit', function (ev) {
+        ev.preventDefault();
+        var falta = [];
+        if (!D.fecha) falta.push('hasta qué día presta servicios');
+        if (!D.fechaActa) falta.push('la fecha del acta');
+        if (!K.aNumero(D.ejecutado)) falta.push('el valor ejecutado');
+        if (!K.aNumero(D.informes)) falta.push('el total de informes');
+        if (!acta || !acta.archivos().length) falta.push('el PDF del acta');
+        if (falta.length) { K.aviso('Te falta: ' + falta.join(', ') + '.', 'aviso', 6000); return; }
+        var ej = K.aNumero(D.ejecutado);
+        acta.aBase64().then(function (arr) {
+          var a = arr[0] || {};
+          return guardar({
+            titulo: 'Terminación anticipada · contrato ' + c.contrato,
+            lista: [['Contratista', nombre(c.nombre)], ['Termina', c.fechaFinal + ' → ' + D.fecha], ['Acta', D.fechaActa],
+                    ['Ejecutado', K.pesos(ej)], ['Saldo a liberar', K.pesos(vf - ej)], ['Informes', String(K.aNumero(D.informes))]],
+            nota: 'El total de informes queda igual en todas sus cuentas y el saldo a liberar se le resta a su última cuenta. Al contratista le llega el aviso.',
+            si: 'Registrar', accion: 'terminacion', cohete: 'Registrando la terminación',
+            datos: { idContrato: c.idContrato, fecha: D.fecha, fechaActa: D.fechaActa, ejecutado: ej, informes: K.aNumero(D.informes),
+                     detalle: D.detalle, acta: { nombre: a.nombre, tipo: a.tipo || 'application/pdf', datos: a.datos } }
+          });
+        }).then(function (r) {
+          if (!r) return;
+          avisoEnvio(r);
+          var cu = r.cuentas || {};
+          K.aviso('Terminación registrada: termina el ' + r.fecha + ', ' + r.total + ' informes' +
+            (cu.cuentaSaldo ? ' y la cuenta ' + cu.cuentaSaldo + ' queda con nuevo saldo ' + K.pesos(cu.saldoNuevo) : '') + '.', 'ok', 8000);
+          volverAFicha(c);
+        });
+      });
+    }, 'terminacionPara');
   }
 
   /* ══════════════ CESIÓN (10.2: fila nueva y periodos partidos) ══════════════
@@ -1544,9 +1659,9 @@
   }
 
   window.GESTION = {
-    configurar: configurar, agregar: agregar, adicion: adicion, cesion: cesion, suspension: suspension, editar: editar,
+    configurar: configurar, agregar: agregar, adicion: adicion, cesion: cesion, suspension: suspension, editar: editar, terminacion: terminacion,
     /* para las pruebas y la ayuda */
     _celular: celularRevisar, _sinCelTxt: SIN_CEL_TXT,
-    _letras: letras, _partir: partirObligaciones, _obl: oblPartir, _pegada: oblPegada, _confirmarObl: confirmarObligaciones, _particion: particion, _plazo: plazoEntre, _ultima: function () { return ULTIMA; }, _cambios: cambiosDe
+    _letras: letras, _partir: partirObligaciones, _obl: oblPartir, _pegada: oblPegada, _confirmarObl: confirmarObligaciones, _particion: particion, _plazo: plazoEntre, _diasCom: diasCom, _ultima: function () { return ULTIMA; }, _cambios: cambiosDe
   };
 }());

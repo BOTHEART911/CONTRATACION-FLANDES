@@ -208,6 +208,21 @@
     };
   };
 
+  /* 01/12 · terminación anticipada */
+  GUIAS.terminacion = function () {
+    return {
+      guia: 'Con el **acta de terminación**: hasta qué día presta servicios, la fecha del acta, el **valor ejecutado** (el causado del acta) y el **PDF**. La app propone el ejecutado por los días y el total de informes en la **última cuenta presentada**. Al guardar: la fecha final cambia, todas sus cuentas quedan en ese total de informes y el **saldo a liberar** se le resta a su última cuenta (queda en $0 al cobrarla). Al contratista le llega el aviso.',
+      botones: [
+        { texto: '¿Y si su última cuenta está devuelta?', responde: function () {
+            return 'El saldo nuevo queda en esa cuenta. Cuando el contratista la corrija, sus documentos salen con el saldo ya ajustado.';
+          } },
+        { texto: '¿Se puede registrar dos veces?', responde: function () {
+            return 'No. Si ya tiene terminación registrada, la vista lo dice y no deja guardar otra.';
+          } }
+      ]
+    };
+  };
+
   /* 5.5 · editar: corrección u OTROSÍ */
   GUIAS.editar = function () {
     return {
@@ -254,7 +269,7 @@
   };
 
   var TITULOS = { contratistas: 'CONTRATISTAS', contratista: 'Ficha del contratista', agregar: 'Agregar contratista',
-                  adicion: 'Adición', cesion: 'Cesión', suspension: 'Suspensión', editar: 'Editar contrato', masiva: 'Carga masiva' };
+                  adicion: 'Adición', cesion: 'Cesión', suspension: 'Suspensión', terminacion: 'Terminación anticipada', editar: 'Editar contrato', masiva: 'Carga masiva' };
 
   window.AYUDA_CONTRATOS = {
     guias: GUIAS, titulos: TITULOS,

@@ -492,7 +492,8 @@
       ['editar', 'lapiz', 'Editar', 'editarContratista'],   /* 5.5: corrección u OTROSÍ */
       ['adicion', 'mas', 'Adición'],
       ['cesion', 'persona', 'Cesión'],
-      ['suspension', 'pausa', f.susp ? 'Suspensión ✓' : 'Suspensión']
+      ['suspension', 'pausa', f.susp ? 'Suspensión ✓' : 'Suspensión'],
+      ['terminacion', 'prohibido', 'Terminación', 'adicion']   /* 01/12 · terminación anticipada */
     ].filter(function (x) { return C.puede(x[3] || x[0]); });
     /* 10.2 · ADMIN suma sus botones (novedades, datos, cuentas) */
     if (X && X.items) items = X.items(f, items);
