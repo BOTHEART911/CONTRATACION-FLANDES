@@ -3068,3 +3068,33 @@
   background: var(--k-papel-2); color: var(--k-tinta); font-size: .9rem; line-height: 1.4;
 }
 .rv-emp svg { flex: 0 0 auto; margin-top: 2px; color: var(--k-marca); }
+
+/* ============================================================
+   04/12/2026 · ÓRDENES DE PAGO Y EGRESOS EN EXCEL (js/ordenes.js)
+   Una tarjeta con lo que se descarga y el botón; abajo, compacta,
+   la revisión de las carpetas de Drive. Variables del kit, sin franjas.
+   ============================================================ */
+.op-tarjeta { padding: 16px; display: flex; flex-direction: column; gap: 14px; }
+.op-sec[hidden], .op-ct[hidden] { display: none; }
+.op-ct { display: flex; flex-direction: column; gap: 8px; }
+.op-elegido { margin: 0; font: 500 .88rem/1.35 var(--k-fuente); color: var(--k-tinta-2); }
+.op-elegido b { color: var(--k-tinta); font-weight: 600; }
+.op-res { display: flex; flex-direction: column; gap: 6px; }
+.op-res__b { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; min-height: 44px; padding: 9px 12px;
+  border-radius: var(--k-r-md); border: 1px solid var(--k-linea); background: var(--k-papel); color: var(--k-tinta);
+  text-align: left; cursor: pointer; font: 600 .88rem/1.25 var(--k-fuente); }
+.op-res__b small { font: 500 .76rem/1.25 var(--k-fuente); color: var(--k-tinta-2); }
+.op-res__b:hover, .op-res__b:focus-visible { border-color: var(--k-marca); }
+.op-nota { margin: 0; font: 500 .82rem/1.35 var(--k-fuente); color: var(--k-tinta-2); }
+.op-acciones { display: flex; }
+.op-acciones .kit-btn { flex: 1 1 auto; justify-content: center; min-height: 48px; }
+.op-estado:empty { display: none; }
+.op-estado { margin: 0; font: 500 .84rem/1.35 var(--k-fuente); color: var(--k-tinta-2); }
+.op-drive { padding: 12px 14px; display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.op-drive__t { flex: 1 1 240px; min-width: 0; }
+.op-drive__t b { font: 600 .9rem/1.3 var(--k-fuente); color: var(--k-tinta); }
+.op-drive__t p { margin: 2px 0 0; font: 500 .8rem/1.35 var(--k-fuente); color: var(--k-tinta-2); }
+.op-drive .kit-btn { min-height: 44px; }
+@media (min-width: 900px) {
+  .op-acciones .kit-btn { flex: 0 0 auto; min-width: 260px; }
+}

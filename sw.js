@@ -62,6 +62,7 @@ var ARMAZON = [
   './js/reporte.js',
   './js/misregistros.js',
   './js/calidad.js',
+  './js/ordenes.js',
   './js/solicitudes.js',
   './js/agenda.js',
   './img/icono-32.png',

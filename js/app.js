@@ -203,6 +203,7 @@
     if (window.MISREGISTROS) window.MISREGISTROS.configurar({ app: app, errorCaja: errorCaja, nombreApp: 'Contratacion' });
     if (window.AGENDA) window.AGENDA.configurar({ modo: 'CONTRATACION', app: app, errorCaja: errorCaja });   /* 15/10 */
     if (window.CALIDAD) window.CALIDAD.configurar({ app: app, errorCaja: errorCaja, nombreApp: 'Contratación' });   /* 10/11 */
+    if (window.ORDENES) window.ORDENES.configurar({ app: app, errorCaja: errorCaja });   /* 04/12 · Excel de órdenes de pago y egresos */
     /* 26/09 · SOLICITUDES de los contratistas: el número del inicio sigue a la bandeja sin otro viaje */
     if (window.SOLICITUDES) window.SOLICITUDES.configurar({ app: app, puede: puede, irA: irA, errorCaja: errorCaja,
       alCambiar: function (n) { if (ARRANQUE) ARRANQUE.solicitudes = n; } });
@@ -335,6 +336,7 @@
     misregistros: function () { window.MISREGISTROS.vista(); },   /* 06/10 */
     agenda: function () { window.AGENDA.vista(); },               /* 15/10 */
     calidad: function () { window.CALIDAD.vista(); },             /* 10/11 · calidad del primer filtro */
+    ordenes: function () { window.ORDENES.vista(); },             /* 04/12 · Excel de órdenes de pago y egresos */
     /* 26/09 */
     solicitudes: function () { window.SOLICITUDES.vista(); }
   };
@@ -359,6 +361,7 @@
     misregistros: 'MIS REGISTROS',
     agenda: 'AGENDA DE REVISIÓN',
     calidad: 'CALIDAD DEL PRIMER FILTRO',
+    ordenes: 'ÓRDENES DE PAGO Y EGRESOS',
     solicitudes: 'SOLICITUDES'
   };
 
@@ -372,6 +375,7 @@
     misregistros: '*',
     agenda: '*',   /* 15/10 · solo consulta */
     calidad: 'calidadSupervision',   /* 10/11 · permiso nuevo, se asigna en ADMIN */
+    ordenes: 'reporte',              /* 04/12 · mismo permiso del REPORTE (el CORE lo exige igual) */
     solicitudes: 'solicitudes'
   };
 
@@ -535,6 +539,9 @@
     if (puede('reporte')) {
       oficina.push(acceso('REPORTE', 'Cuentas aprobadas y devueltas por fechas y por quién las revisó, en PDF o Excel',
         'img/pdf.webp', function () { irA('reporte'); }));
+      /* 04/12 · el Excel de órdenes de pago y egresos (app actual + Drive de la app anterior) */
+      oficina.push(accesoIcono('ÓRDENES DE PAGO Y EGRESOS', 'La orden y el egreso de cada cuenta en Excel, de la app y de Drive: todos, por secretaría o por contratista',
+        'moneda', function () { irA('ordenes'); }));
     }
     /* 06/10 · MIS REGISTROS: todos los roles (cada quien descarga lo suyo) */
     oficina.push(accesoIcono('MIS REGISTROS', 'Lo que has hecho: cuentas revisadas, ingresos, adiciones, cesiones y suspensiones. Descárgalo en PDF o Excel',

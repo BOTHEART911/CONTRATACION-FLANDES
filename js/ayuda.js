@@ -369,6 +369,13 @@
   TITULOS.agenda = 'Agenda de revisión';
   TITULOS.calidad = 'Calidad del primer filtro';
 
+  /* 04/12 · ÓRDENES DE PAGO Y EGRESOS EN EXCEL: la guía vive en js/ordenes.js */
+  GUIAS.ordenes = function () {
+    return window.ORDENES && window.ORDENES.ayuda ? window.ORDENES.ayuda()
+      : { guia: 'Descarga en Excel la orden de pago y el egreso de cada cuenta.', botones: [] };
+  };
+  TITULOS.ordenes = 'Órdenes de pago y egresos';
+
   /* 10.2 · las guías de contratistas (lista, ficha, gestión y carga masiva) viven en
      js/ayuda-contratos.js, el mismo archivo de ADMIN-FLANDES */
   if (window.AYUDA_CONTRATOS) window.AYUDA_CONTRATOS.sumar(GUIAS, TITULOS);
